@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Media Hub - Telegram Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --bg-primary: #14051a;
+            --bg-secondary: #22092c;
+            --bg-card: #2d0d3a;
+            --bg-glass: rgba(45, 13, 58, 0.82);
+            --accent-pink: #ff007f;
+            --accent-gradient: linear-gradient(135deg, #ff007f 0%, #9d00ff 100%);
+            --text-main: #ffffff;
+            --text-muted: #b89ec4;
+            --border-color: rgba(255, 0, 127, 0.25);
+            --success: #00e676;
+            --danger: #ff1744;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Hind Siliguri', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #2c083b 0%, #110317 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding-bottom: 78px;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(255, 0, 127, 0.4); }
+            50% { box-shadow: 0 0 28px rgba(255, 0, 127, 0.8); }
+        }
+        @keyframes marquee {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        .overlay-screen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #330945 0%, #0f0214 100%);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: opacity 0.35s ease;
+        }
+
+        .gate-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 30px 22px;
+            width: 100%;
+            max-width: 360px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        }
+
+        .loader-ring {
+            width: 46px;
+            height: 46px;
+            border: 4px solid rgba(255, 0, 127, 0.2);
+            border-top-color: var(--accent-pink);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 14px;
+        }
+
+        .btn-primary {
+            background: var(--accent-gradient);
+            color: white;
+            border: none;
+            padding: 13px 20px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            animation: pulseGlow 2.5s infinite;
+        }
+        .btn-primary:disabled {
+            opacity: 0.6;
+            animation: none;
+            cursor: not-allowed;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(20, 5, 26, 0.92);
+            backdrop-filter: blur(12px);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 19px;
+            font-weight: 700;
+            color: var(--accent-pink);
+            cursor: pointer;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge-pill {
+            background: rgba(255, 0, 127, 0.15);
+            border: 1px solid var(--border-color);
+            color: #ff66b2;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .notice-bar {
+            margin: 12px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            overflow: hidden;
+        }
+        .notice-icon { color: var(--accent-pink); flex-shrink: 0; }
+        .marquee-wrap { overflow: hidden; white-space: nowrap; width: 100%; }
+        .marquee-text {
+            display: inline-block;
+            font-size: 14px;
+            color: #f3e5f5;
+            animation: marquee 15s linear infinite;
+        }
+
+        .search-box {
+            margin: 0 16px 12px;
+            position: relative;
+        }
+        .search-box input {
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 11px 42px 11px 16px;
+            color: white;
+            font-size: 15px;
+            outline: none;
+        }
+        .search-box input::placeholder { color: var(--text-muted); }
+        .search-box i {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+
+        .category-scroll {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 0 16px 14px;
+            scrollbar-width: none;
+        }
+        .category-scroll::-webkit-scrollbar { display: none; }
+
+        .cat-chip {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .cat-chip.active {
+            background: var(--accent-gradient);
+            color: white;
+            border-color: transparent;
+        }
+
+        .video-list {
+            padding: 0 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .video-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .thumb-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #0d0212;
+        }
+        .thumb-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .ads-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.78);
+            border: 1px solid rgba(255, 171, 0, 0.45);
+            color: #ffd54f;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .ads-badge.unlocked {
+            border-color: rgba(0, 230, 118, 0.5);
+            color: var(--success);
+        }
+
+        .duration-badge {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .play-btn-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 52px;
+            height: 52px;
+            background: var(--accent-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px rgba(255, 0, 127, 0.6);
+        }
+
+        .card-body { padding: 12px 14px; }
+        .video-title {
+            font-size: 16px;
+            font-weight: 600;
+            line-height: 1.4;
+            margin-bottom: 8px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .card-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+        .meta-item { display: flex; align-items: center; gap: 5px; }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin: 22px 16px;
+        }
+        .page-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: white;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .page-btn.active {
+            background: var(--accent-pink);
+            border-color: var(--accent-pink);
+            font-weight: 700;
+        }
+        .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .detail-view {
+            display: none;
+            padding: 16px;
+        }
+        .back-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .player-box {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #000;
+            border-radius: 14px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid var(--border-color);
+            margin-bottom: 14px;
+        }
+        .player-box video, .player-box iframe {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .unlock-status-box {
+            background: rgba(255, 171, 0, 0.12);
+            border: 1px solid rgba(255, 171, 0, 0.35);
+            color: #ffd54f;
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .unlock-status-box.completed {
+            background: rgba(0, 230, 118, 0.12);
+            border-color: rgba(0, 230, 118, 0.4);
+            color: var(--success);
+        }
+
+        .action-buttons-unlocked {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .btn-download {
+            background: linear-gradient(135deg, #00c853 0%, #009624 100%);
+            color: white;
+            padding: 13px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        .btn-direct {
+            background: linear-gradient(135deg, #0091ea 0%, #0064b7 100%);
+            color: white;
+            padding: 13px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .tag-pill {
+            display: inline-block;
+            color: #ff66b2;
+            font-size: 13px;
+            margin-right: 8px;
+        }
+
+        /* Chat View (Text Only - No Link / File / Picture) */
+        .chat-view {
+            display: none;
+            flex-direction: column;
+            height: calc(100vh - 128px);
+            padding: 12px 16px;
+        }
+        .chat-rule-banner {
+            background: rgba(255, 23, 68, 0.12);
+            border: 1px solid rgba(255, 23, 68, 0.35);
+            color: #ff8a80;
+            font-size: 12px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-bottom: 10px;
+        }
+        .msg-bubble {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 10px 14px;
+            border-radius: 14px;
+            max-width: 82%;
+            align-self: flex-start;
+        }
+        .msg-bubble.mine {
+            background: linear-gradient(135deg, #4a0e63 0%, #2d0d3a 100%);
+            border-color: var(--accent-pink);
+            align-self: flex-end;
+        }
+        .msg-sender {
+            font-size: 12px;
+            font-weight: 700;
+            color: #ff66b2;
+            margin-bottom: 3px;
+        }
+        .msg-time {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-align: right;
+            margin-top: 4px;
+        }
+        .chat-input-bar {
+            display: flex;
+            gap: 8px;
+            padding-top: 8px;
+        }
+        .chat-input-bar input {
+            flex: 1;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 10px 16px;
+            color: white;
+            outline: none;
+        }
+        .chat-send-btn {
+            background: var(--accent-gradient);
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background: rgba(20, 5, 26, 0.96);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 200;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-muted);
+            font-size: 12px;
+            cursor: pointer;
+            padding: 6px 20px;
+        }
+        .nav-item.active {
+            color: var(--accent-pink);
+            font-weight: 600;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .admin-panel {
+            display: none;
+            padding: 16px;
+        }
+        .admin-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+        .admin-tab {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: white;
+            padding: 8px 13px;
+            border-radius: 10px;
+            font-size: 13px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .admin-tab.active {
+            background: var(--accent-pink);
+            border-color: var(--accent-pink);
+            font-weight: 600;
+        }
+        .admin-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        .form-group { margin-bottom: 12px; }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            background: #17041f;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            color: white;
+            font-size: 14px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .stat-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 12px 8px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .stat-val {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent-pink);
+        }
+        .admin-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: #17041f;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            gap: 10px;
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .btn-small {
+            background: #391249;
+            border: 1px solid var(--border-color);
+            color: white;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. SPLASH SCREEN -->
+    <div id="splashScreen" class="overlay-screen">
+        <div class="gate-card">
+            <div class="loader-ring"></div>
+            <h2 id="splashAppName" style="color: var(--accent-pink); margin-bottom: 6px;">Media Hub</h2>
+            <p style="color: var(--text-muted); font-size: 14px;">Firebase ডাটাবেস লোড হচ্ছে...</p>
+        </div>
+    </div>
+
+    <!-- 2. ENTRY AD GATE SCREEN -->
+    <div id="entryGateScreen" class="overlay-screen" style="display: none;">
+        <div class="gate-card">
+            <div style="width: 56px; height: 56px; background: rgba(255,171,0,0.15); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; color: #ffd54f;">
+                <i data-lucide="lock" size="28"></i>
+            </div>
+            <h3 style="margin-bottom: 8px; font-size: 19px;">অ্যাপে প্রবেশ করতে আনলক করুন</h3>
+            <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 22px; line-height: 1.5;">
+                নিচের আনলক বাটনে ক্লিক করে একটি অ্যাড দেখুন। অ্যাড সম্পূর্ণ হলেই মূল পেজ ওপেন হবে।
+            </p>
+            <button id="entryUnlockBtn" class="btn-primary" onclick="handleEntryAd()">
+                <i data-lucide="play-circle" size="20"></i> আনলক করতে অ্যাড দেখুন
+            </button>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <header>
+        <div class="brand-logo" onclick="switchMainTab('videos')">
+            <i data-lucide="heart" fill="#ff007f" size="22"></i>
+            <span id="headerAppName">Media Hub</span>
+        </div>
+        <div class="header-actions">
+            <span class="badge-pill">প্রিমিয়াম</span>
+            <button onclick="openAdminAuth()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px;" title="Admin Panel">
+                <i data-lucide="settings" size="18"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN FEED VIEW -->
+    <div id="feedView">
+        <div class="notice-bar">
+            <i data-lucide="megaphone" class="notice-icon" size="18"></i>
+            <div class="marquee-wrap">
+                <span id="noticeText" class="marquee-text">স্বাগতম! আপনার পছন্দের ভিডিও আনলক করতে বিজ্ঞাপন দেখুন।</span>
+            </div>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="ভিডিও খুঁজুন..." oninput="renderVideos()">
+            <i data-lucide="search" size="18"></i>
+        </div>
+
+        <div id="categoryContainer" class="category-scroll"></div>
+        <div id="videoList" class="video-list"></div>
+        <div id="paginationContainer" class="pagination"></div>
+    </div>
+
+    <!-- VIDEO DETAIL & UNLOCK VIEW -->
+    <div id="detailView" class="detail-view">
+        <div class="back-bar" onclick="closeDetailView()">
+            <i data-lucide="arrow-left" size="20"></i>
+            <span id="detailHeaderTitle" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">ভিডিও বিস্তারিত</span>
+        </div>
+
+        <div class="player-box" id="playerContainer">
+            <img id="detailThumb" src="" alt="Thumbnail" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(0.6);">
+            <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                <div style="width: 60px; height: 60px; background: rgba(255,0,127,0.85); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                    <i data-lucide="lock" size="28"></i>
+                </div>
+            </div>
+        </div>
+
+        <div id="unlockSection">
+            <div id="unlockStatusBanner" class="unlock-status-box">
+                <i data-lucide="lock" size="16"></i>
+                <span id="unlockStatusText">ভিডিওটি আনলক করতে অ্যাড দেখুন</span>
+            </div>
+
+            <button id="watchAdBtn" class="btn-primary" onclick="watchVideoAd()">
+                <i data-lucide="clapperboard" size="20"></i>
+                <span id="watchAdBtnText">অ্যাড দেখুন</span>
+            </button>
+        </div>
+
+        <div id="unlockedActions" class="action-buttons-unlocked">
+            <a id="downloadBtn" href="#" target="_blank" class="btn-download">
+                <i data-lucide="download" size="18"></i> সরাসরি ডাউনলোড করুন
+            </a>
+            <a id="directLinkBtn" href="#" target="_blank" class="btn-direct">
+                <i data-lucide="external-link" size="18"></i> ডিরেক্ট লিংক ভিজিট করুন
+            </a>
+        </div>
+
+        <div style="margin-top: 16px;">
+            <h3 id="detailTitle" style="font-size: 18px; margin-bottom: 10px;"></h3>
+            <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap;">
+                <span class="meta-item" style="color: var(--text-muted); font-size: 14px;">
+                    <i data-lucide="eye" size="16"></i> <span id="detailViews">0</span> ভিউ
+                </span>
+                <button onclick="likeCurrentVideo()" style="background: var(--bg-card); border: 1px solid var(--border-color); color: white; padding: 6px 14px; border-radius: 20px; display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                    <i data-lucide="heart" size="15" color="#ff007f" fill="#ff007f"></i> <span id="detailLikes">0</span>
+                </button>
+                <button onclick="shareVideo()" style="background: var(--bg-card); border: 1px solid var(--border-color); color: white; padding: 6px 14px; border-radius: 20px; display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                    <i data-lucide="share-2" size="15"></i> অটো শেয়ার লিংক
+                </button>
+            </div>
+
+            <div class="admin-card" style="padding: 12px;">
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">ভিডিও বিবরণ ও ট্যাগ:</p>
+                <div id="detailTags" style="margin-bottom: 8px;"></div>
+                <p id="detailDesc" style="font-size: 14px; line-height: 1.5; color: #e1bee7;">সম্পূর্ণ ভিডিও ও ডাউনলোড লিংক পেতে উপরের অ্যাড বাটনে ক্লিক করে আনলক করুন।</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHAT VIEW (STRICT TEXT ONLY) -->
+    <div id="chatView" class="chat-view">
+        <div class="chat-rule-banner">
+            🔒 নিয়ম: চ্যাটে কোনো লিংক, ছবি বা ফাইল পাঠানো সম্পূর্ণ নিষিদ্ধ। শুধুমাত্র সাধারণ লেখা পাঠাতে পারবেন।
+        </div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <div class="chat-input-bar">
+            <input type="text" id="chatInput" maxlength="250" placeholder="শুধু মেসেজ লিখুন (লিংক/ছবি নিষিদ্ধ)..." onkeypress="if(event.key==='Enter') sendChatMessage()">
+            <button class="chat-send-btn" onclick="sendChatMessage()">
+                <i data-lucide="send" size="18"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ADMIN PANEL VIEW (A-to-Z CONTROL) -->
+    <div id="adminPanel" class="admin-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h2 style="font-size: 19px; color: var(--accent-pink);">অ্যাডমিন কন্ট্রোল প্যানেল</h2>
+            <button onclick="exitAdmin()" class="page-btn">ব্যাক করুন</button>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-val" id="statTotalVideos">0</div>
+                <div style="font-size: 11px; color: var(--text-muted);">মোট কন্টেন্ট</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-val" id="statTotalUsers">0</div>
+                <div style="font-size: 11px; color: var(--text-muted);">মোট ইউজার</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-val" id="statTotalViews">0</div>
+                <div style="font-size: 11px; color: var(--text-muted);">মোট ভিউ</div>
+            </div>
+        </div>
+
+        <div class="admin-tabs">
+            <button class="admin-tab active" onclick="switchAdminTab('addVideo', this)">+ নতুন কন্টেন্ট</button>
+            <button class="admin-tab" onclick="switchAdminTab('manageVideos', this)">কন্টেন্ট লিস্ট</button>
+            <button class="admin-tab" onclick="switchAdminTab('usersList', this)">ইউজার লিস্ট</button>
+            <button class="admin-tab" onclick="switchAdminTab('adsSettings', this)">Adsgram সেটিংস</button>
+            <button class="admin-tab" onclick="switchAdminTab('generalSettings', this)">অ্যাপ ও ক্যাটাগরি</button>
+            <button class="admin-tab" onclick="switchAdminTab('chatModeration', this)">চ্যাট কন্ট্রোল</button>
+        </div>
+
+        <!-- 1. Add / Edit Content -->
+        <div id="adminTab_addVideo" class="admin-card">
+            <h4 id="contentFormTitle" style="margin-bottom: 12px;">নতুন কন্টেন্ট আপলোড / যোগ করুন</h4>
+            <input type="hidden" id="editVideoId">
+            <div class="form-group">
+                <label>কন্টেন্ট / ভিডিও টাইটেল</label>
+                <input type="text" id="vidTitle" placeholder="যেমন: নতুন এক্সক্লুসিভ ভিডিও ২০২৬">
+            </div>
+            <div class="form-group">
+                <label>থাম্বনেইল ইমেজ URL</label>
+                <input type="text" id="vidThumb" placeholder="https://i.ibb.co/... অথবা যেকোনো ইমেজ লিংক">
+            </div>
+            <div class="form-group">
+                <label>ভিডিও প্লে লিংক (MP4 / Stream URL)</label>
+                <input type="text" id="vidUrl" placeholder="https://.../video.mp4">
+            </div>
+            <div class="form-group">
+                <label>ডাউনলোড লিংক</label>
+                <input type="text" id="vidDownload" placeholder="https://...">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-group">
+                    <label>আনলক করতে অ্যাড সংখ্যা</label>
+                    <input type="number" id="vidAdsCount" value="3" min="1" max="15">
+                </div>
+                <div class="form-group">
+                    <label>সময়কাল (Duration)</label>
+                    <input type="text" id="vidDuration" value="10:00" placeholder="10:00">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>ক্যাটাগরি নির্বাচন করুন</label>
+                <select id="vidCategory"></select>
+            </div>
+            <div class="form-group">
+                <label>ট্যাগসমূহ (কমা দিয়ে লিখুন)</label>
+                <input type="text" id="vidTags" placeholder="#Viral, #Trending, #HD">
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn-primary" onclick="adminSaveVideo()">কন্টেন্ট সেভ / পাবলিশ করুন</button>
+                <button type="button" class="btn-small" onclick="resetContentForm()">রিসেট</button>
+            </div>
+        </div>
+
+        <!-- 2. Manage Contents -->
+        <div id="adminTab_manageVideos" class="admin-card" style="display: none;">
+            <h4 style="margin-bottom: 12px;">সব কন্টেন্ট এডিট ও ডিলিট করুন</h4>
+            <div id="adminVideoList"></div>
+        </div>
+
+        <!-- 3. Users List -->
+        <div id="adminTab_usersList" class="admin-card" style="display: none;">
+            <h4 style="margin-bottom: 12px;">অ্যাপ ইউজার তালিকা</h4>
+            <div id="adminUsersList"></div>
+        </div>
+
+        <!-- 4. Adsgram & Monetization -->
+        <div id="adminTab_adsSettings" class="admin-card" style="display: none;">
+            <h4 style="margin-bottom: 12px;">Adsgram Block ID ও অ্যাড সেটিংস</h4>
+            <div class="form-group">
+                <label>Adsgram Block ID</label>
+                <input type="text" id="setAdsgramId" placeholder="আপনার Adsgram Block ID দিন">
+            </div>
+            <div class="form-group">
+                <label>এন্ট্রি গেটওয়ে অ্যাড (অ্যাপ ওপেন করার সময়)</label>
+                <select id="setEntryAdEnabled">
+                    <option value="true">চালু (Enabled)</option>
+                    <option value="false">বন্ধ (Disabled)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>অ্যাড কুলডাউন টাইমার (সেকেন্ড)</label>
+                <input type="number" id="setCooldownSec" value="3" min="1" max="15">
+            </div>
+            <div class="form-group">
+                <label>ডিরেক্ট লিংক (Monetag / Adsterra / Custom URL)</label>
+                <input type="text" id="setDirectLink" placeholder="https://...">
+            </div>
+            <button class="btn-primary" onclick="saveAdsSettings()">Adsgram সেটিংস সেভ করুন</button>
+        </div>
+
+        <!-- 5. App Name, Notice, Password & Categories -->
+        <div id="adminTab_generalSettings" class="admin-card" style="display: none;">
+            <h4 style="margin-bottom: 12px;">অ্যাপের নাম, নোটিশ ও পাসওয়ার্ড পরিবর্তন</h4>
+            <div class="form-group">
+                <label>অ্যাপসের নাম</label>
+                <input type="text" id="setAppName" placeholder="অ্যাপসের নতুন নাম লিখুন">
+            </div>
+            <div class="form-group">
+                <label>চলমান নোটিশ বার টেক্সট</label>
+                <input type="text" id="setNoticeText" placeholder="নোটিশের লেখা লিখুন">
+            </div>
+            <div class="form-group">
+                <label>অ্যাডমিন পাসওয়ার্ড</label>
+                <input type="text" id="setAdminPass" placeholder="2255">
+            </div>
+            <button class="btn-primary" onclick="saveGeneralSettings()" style="margin-bottom: 20px;">সেটিংস আপডেট করুন</button>
+
+            <h4 style="margin-bottom: 10px;">ক্যাটাগরি যোগ / ডিলিট করুন</h4>
+            <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+                <input type="text" id="newCatInput" placeholder="নতুন ক্যাটাগরির নাম" style="flex:1; background:#17041f; border:1px solid var(--border-color); padding:8px; border-radius:8px; color:white;">
+                <button class="page-btn active" onclick="adminAddCategory()">যোগ করুন</button>
+            </div>
+            <div id="adminCatList"></div>
+        </div>
+
+        <!-- 6. Chat Moderation -->
+        <div id="adminTab_chatModeration" class="admin-card" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h4>চ্যাট মেসেজ কন্ট্রোল</h4>
+                <button class="btn-danger" onclick="clearAllChats()">সব চ্যাট মুছুন</button>
+            </div>
+            <div id="adminChatList"></div>
+        </div>
+    </div>
+
+    <!-- CONGRATS MODAL -->
+    <div id="congratsModal" class="modal-backdrop">
+        <div class="gate-card">
+            <div style="width: 56px; height: 56px; background: rgba(0,230,118,0.15); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; color: var(--success);">
+                <i data-lucide="unlock" size="28"></i>
+            </div>
+            <h3 style="color: var(--success); margin-bottom: 6px;">🎉 অভিনন্দন!</h3>
+            <p style="color: var(--text-muted); font-size: 15px; margin-bottom: 20px;">কন্টেন্টটি সফলভাবে আনলক হয়েছে।</p>
+            <button class="btn-primary" onclick="closeCongratsModal()">ওকে</button>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav id="bottomNav" class="bottom-nav">
+        <div class="nav-item active" id="navVideos" onclick="switchMainTab('videos')">
+            <i data-lucide="play-circle" size="22"></i>
+            <span>ভিডিও</span>
+        </div>
+        <div class="nav-item" id="navChat" onclick="switchMainTab('chat')">
+            <i data-lucide="message-circle" size="22"></i>
+            <span>চ্যাট পেজ</span>
+        </div>
+    </nav>
+
+    <script>
+        // Firebase Realtime Database URL from Screenshot
+        const FIREBASE_DB_URL = "https://mini-app-ada18-default-rtdb.firebaseio.com";
+
+        const tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.ready();
+            tg.expand();
+        }
+
+        const defaultState = {
+            settings: {
+                appName: "Media Stream Hub",
+                noticeText: "সম্পূর্ণ ভিডিও ও ডাউনলোড লিংক পেতে অ্যাড বাটনে ক্লিক করে আনলক করুন।",
+                adsgramBlockId: "",
+                entryAdEnabled: true,
+                cooldownSeconds: 3,
+                directLink: "https://example.com",
+                adminPassword: "2255"
+            },
+            categories: ["সবগুলো", "Trending", "Viral", "Vlog", "Entertainment", "Music"],
+            videos: [
+                {
+                    id: 101,
+                    title: "নতুন ভাইরাল ট্রাভেল ভ্লগ ২০২৬ 🔥 ফুল HD ভিডিও",
+                    thumbnail: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=80",
+                    videoUrl: "https://www.w3schools.com/html/mov_bbb.mp4",
+                    downloadUrl: "https://www.w3schools.com/html/mov_bbb.mp4",
+                    adsRequired: 3,
+                    duration: "10:25",
+                    views: 120,
+                    likes: 25,
+                    category: "Trending",
+                    tags: ["#Trending", "#Viral", "#HD"]
+                }
+            ],
+            chats: [
+                { id: 1, sender: "System", text: "স্বাগতম! এখানে শুধু সাধারণ কথা বলতে পারবেন।", time: "09:00 PM", isMine: false }
+            ],
+            users: {}
+        };
+
+        let appState = JSON.parse(JSON.stringify(defaultState));
+        let selectedCategory = "সবগুলো";
+        let currentPage = 1;
+        const itemsPerPage = 5;
+        let activeVideo = null;
+        let watchedAdsCount = 0;
+        let unlockedVideoIds = JSON.parse(sessionStorage.getItem('unlocked_vids')) || [];
+        let isCooldown = false;
+
+        // Firebase REST API Helpers
+        async function dbGet(path) {
+            const res = await fetch(`${FIREBASE_DB_URL}/${path}.json`);
+            if (!res.ok) throw new Error("Firebase GET failed");
+            return await res.json();
+        }
+
+        async function dbPut(path, data) {
+            const res = await fetch(`${FIREBASE_DB_URL}/${path}.json`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+            if (!res.ok) throw new Error("Firebase PUT failed");
+            return await res.json();
+        }
+
+        function normalizeFirebaseData(raw) {
+            if (!raw || typeof raw !== "object") return JSON.parse(JSON.stringify(defaultState));
+
+            const settings = { ...defaultState.settings, ...(raw.settings || {}) };
+            settings.adminPassword = String(settings.adminPassword || "2255");
+
+            let categories = Array.isArray(raw.categories) && raw.categories.length
+                ? raw.categories
+                : [...defaultState.categories];
+            if (!categories.includes("সবগুলো")) categories.unshift("সবগুলো");
+
+            let videos = [];
+            if (Array.isArray(raw.videos)) {
+                videos = raw.videos.filter(Boolean);
+            } else if (raw.videos && typeof raw.videos === "object") {
+                videos = Object.values(raw.videos).filter(Boolean);
+            }
+
+            let chats = [];
+            if (Array.isArray(raw.chats)) {
+                chats = raw.chats.filter(Boolean);
+            } else if (raw.chats && typeof raw.chats === "object") {
+                chats = Object.values(raw.chats).filter(Boolean);
+            }
+
+            let users = raw.users && typeof raw.users === "object" ? raw.users : {};
+
+            return { settings, categories, videos, chats, users };
+        }
+
+        async function syncFromFirebase(isInitial = false) {
+            try {
+                const remote = await dbGet("");
+                if (remote === null) {
+                    // First time setup on Firebase DB
+                    await dbPut("", defaultState);
+                    appState = JSON.parse(JSON.stringify(defaultState));
+                } else {
+                    appState = normalizeFirebaseData(remote);
+                }
+                applySettingsToUI();
+                renderCategories();
+                renderVideos();
+                renderChats();
+                if (document.getElementById("adminPanel").style.display === "block") {
+                    refreshAdminDashboard();
+                }
+            } catch (err) {
+                console.error("Firebase sync error:", err);
+            } finally {
+                if (isInitial) {
+                    const splash = document.getElementById("splashScreen");
+                    splash.style.opacity = "0";
+                    setTimeout(() => {
+                        splash.style.display = "none";
+                        if (appState.settings.entryAdEnabled && !sessionStorage.getItem("entry_unlocked")) {
+                            document.getElementById("entryGateScreen").style.display = "flex";
+                        }
+                    }, 350);
+                }
+            }
+        }
+
+        async function registerCurrentUser() {
+            const tgUser = tg?.initDataUnsafe?.user;
+            const userId = tgUser?.id ? String(tgUser.id) : "guest_" + (localStorage.getItem("guest_uid") || (() => {
+                const id = Math.floor(100000 + Math.random() * 900000);
+                localStorage.setItem("guest_uid", id);
+                return id;
+            })());
+
+            const userRecord = {
+                id: userId,
+                name: tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") : "Guest User",
+                username: tgUser?.username ? "@" + tgUser.username : "N/A",
+                lastSeen: new Date().toLocaleString("bn-BD")
+            };
+
+            appState.users[userId] = userRecord;
+            try {
+                await dbPut(`users/${userId}`, userRecord);
+            } catch (e) {}
+        }
+
+        window.onload = async () => {
+            lucide.createIcons();
+            await syncFromFirebase(true);
+            await registerCurrentUser();
+
+            // Live polling every 4 seconds for real-time updates across users
+            setInterval(() => {
+                syncFromFirebase(false);
+            }, 4000);
+        };
+
+        function applySettingsToUI() {
+            document.getElementById("splashAppName").innerText = appState.settings.appName;
+            document.getElementById("headerAppName").innerText = appState.settings.appName;
+            document.getElementById("noticeText").innerText = appState.settings.noticeText;
+        }
+
+        // Adsgram Ad Trigger
+        function showAdsgramAd() {
+            return new Promise((resolve, reject) => {
+                const blockId = appState.settings.adsgramBlockId?.trim();
+                if (blockId && window.Adsgram) {
+                    try {
+                        const AdController = window.Adsgram.init({ blockId: blockId });
+                        AdController.show().then(() => resolve(true)).catch((err) => reject(err?.description || "Ad failed"));
+                    } catch (e) {
+                        reject("Adsgram init error");
+                    }
+                } else {
+                    const btn = document.activeElement;
+                    const origHTML = btn ? btn.innerHTML : "";
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.innerHTML = `<div class="loader-ring" style="width:18px;height:18px;border-width:2px;margin:0;"></div> বিজ্ঞাপন লোড হচ্ছে...`;
+                    }
+                    setTimeout(() => {
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.innerHTML = origHTML;
+                        }
+                        resolve(true);
+                    }, 1800);
+                }
+            });
+        }
+
+        async function handleEntryAd() {
+            const btn = document.getElementById("entryUnlockBtn");
+            btn.disabled = true;
+            try {
+                await showAdsgramAd();
+                sessionStorage.setItem("entry_unlocked", "true");
+                document.getElementById("entryGateScreen").style.display = "none";
+            } catch (e) {
+                alert("বিজ্ঞাপন সম্পূর্ণ দেখা হয়নি। আবার চেষ্টা করুন।");
+                btn.disabled = false;
+            }
+        }
+
+        // Categories & Feed
+        function renderCategories() {
+            const container = document.getElementById("categoryContainer");
+            container.innerHTML = appState.categories.map(cat => `
+                <div class="cat-chip ${selectedCategory === cat ? 'active' : ''}" onclick="selectCategory('${escapeHtml(cat)}')">
+                    ${escapeHtml(cat)}
+                </div>
+            `).join("");
+        }
+
+        function selectCategory(cat) {
+            selectedCategory = cat;
+            currentPage = 1;
+            renderCategories();
+            renderVideos();
+        }
+
+        function renderVideos() {
+            const query = document.getElementById("searchInput").value.toLowerCase().trim();
+            const filtered = appState.videos.filter(v => {
+                const matchCat = selectedCategory === "সবগুলো" || v.category === selectedCategory;
+                const tagsStr = Array.isArray(v.tags) ? v.tags.join(" ") : String(v.tags || "");
+                const matchSearch = (v.title || "").toLowerCase().includes(query) || tagsStr.toLowerCase().includes(query);
+                return matchCat && matchSearch;
+            });
+
+            const totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const start = (currentPage - 1) * itemsPerPage;
+            const paginated = filtered.slice(start, start + itemsPerPage);
+
+            const list = document.getElementById("videoList");
+            if (paginated.length === 0) {
+                list.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding:40px 0;">কোনো কন্টেন্ট পাওয়া যায়নি।</p>`;
+            } else {
+                list.innerHTML = paginated.map(v => {
+                    const isUnlocked = unlockedVideoIds.includes(v.id);
+                    const adsReq = parseInt(v.adsRequired) || 3;
+                    return `
+                    <div class="video-card" onclick="openVideoDetail(${v.id})">
+                        <div class="thumb-container">
+                            <img src="${v.thumbnail}" alt="${escapeHtml(v.title)}" loading="lazy">
+                            <div class="ads-badge ${isUnlocked ? 'unlocked' : ''}">
+                                <i data-lucide="${isUnlocked ? 'unlock' : 'lock'}" size="12"></i>
+                                ${isUnlocked ? 'Unlocked' : adsReq + ' Ads'}
+                            </div>
+                            <div class="duration-badge">${escapeHtml(v.duration || '10:00')}</div>
+                            <div class="play-btn-overlay">
+                                <i data-lucide="play" fill="white" size="22" style="margin-left: 2px;"></i>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="video-title">${escapeHtml(v.title)}</div>
+                            <div class="card-meta">
+                                <span class="meta-item"><i data-lucide="eye" size="14"></i> ${(v.views || 0).toLocaleString()} ভিউ</span>
+                                <span class="meta-item"><i data-lucide="heart" size="14" color="#ff007f" fill="#ff007f"></i> ${v.likes || 0}</span>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join("");
+            }
+
+            const pagContainer = document.getElementById("paginationContainer");
+            if (filtered.length > itemsPerPage) {
+                let html = `<button class="page-btn" ${currentPage === 1 ? 'disabled' : ''} onclick="changePage(${currentPage - 1})">← পূর্ববর্তী</button>`;
+                for (let i = 1; i <= totalPages; i++) {
+                    html += `<button class="page-btn ${currentPage === i ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
+                }
+                html += `<button class="page-btn" ${currentPage === totalPages ? 'disabled' : ''} onclick="changePage(${currentPage + 1})">পরবর্তী →</button>`;
+                pagContainer.innerHTML = html;
+            } else {
+                pagContainer.innerHTML = "";
+            }
+            lucide.createIcons();
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            renderVideos();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        // Video Detail & Unlock
+        async function openVideoDetail(id) {
+            const idx = appState.videos.findIndex(v => v.id === id);
+            if (idx === -1) return;
+            activeVideo = appState.videos[idx];
+            activeVideo.views = (activeVideo.views || 0) + 1;
+
+            try {
+                await dbPut(`videos/${idx}/views`, activeVideo.views);
+            } catch (e) {}
+
+            watchedAdsCount = 0;
+            isCooldown = false;
+
+            document.getElementById("feedView").style.display = "none";
+            document.getElementById("detailView").style.display = "block";
+            document.getElementById("detailHeaderTitle").innerText = activeVideo.title;
+            document.getElementById("detailTitle").innerText = activeVideo.title;
+            document.getElementById("detailViews").innerText = activeVideo.views.toLocaleString();
+            document.getElementById("detailLikes").innerText = activeVideo.likes || 0;
+
+            const tagsArr = Array.isArray(activeVideo.tags) ? activeVideo.tags : [];
+            document.getElementById("detailTags").innerHTML = tagsArr.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("");
+
+            document.getElementById("downloadBtn").href = activeVideo.downloadUrl || activeVideo.videoUrl || "#";
+            document.getElementById("directLinkBtn").href = appState.settings.directLink || "#";
+
+            if (unlockedVideoIds.includes(activeVideo.id)) {
+                unlockVideoPlayer(false);
+            } else {
+                resetPlayerToLocked();
+                updateUnlockUI();
+            }
+            window.scrollTo(0, 0);
+        }
+
+        function resetPlayerToLocked() {
+            const box = document.getElementById("playerContainer");
+            box.innerHTML = `
+                <img src="${activeVideo.thumbnail}" style="width:100%;height:100%;object-fit:cover;filter:brightness(0.55);">
+                <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
+                    <div style="width:60px;height:60px;background:rgba(255,0,127,0.85);border-radius:50%;display:flex;align-items:center;justify-content:center;">
+                        <i data-lucide="lock" size="28"></i>
+                    </div>
+                </div>
+            `;
+            document.getElementById("unlockSection").style.display = "block";
+            document.getElementById("unlockedActions").style.display = "none";
+            lucide.createIcons();
+        }
+
+        function updateUnlockUI() {
+            const req = parseInt(activeVideo.adsRequired) || 3;
+            const rem = Math.max(0, req - watchedAdsCount);
+            const banner = document.getElementById("unlockStatusBanner");
+            banner.className = "unlock-status-box";
+            banner.innerHTML = `<i data-lucide="lock" size="16"></i> <span>ভিডিওটি আনলক করতে ${req} টি অ্যাড দেখুন (বাকি: ${rem} টি)</span>`;
+            document.getElementById("watchAdBtnText").innerText = `অ্যাড দেখুন (${watchedAdsCount}/${req} সম্পন্ন)`;
+            lucide.createIcons();
+        }
+
+        async function watchVideoAd() {
+            if (isCooldown || !activeVideo) return;
+            const req = parseInt(activeVideo.adsRequired) || 3;
+            const btn = document.getElementById("watchAdBtn");
+            btn.disabled = true;
+
+            try {
+                await showAdsgramAd();
+                watchedAdsCount++;
+
+                if (watchedAdsCount >= req) {
+                    if (!unlockedVideoIds.includes(activeVideo.id)) {
+                        unlockedVideoIds.push(activeVideo.id);
+                        sessionStorage.setItem("unlocked_vids", JSON.stringify(unlockedVideoIds));
+                    }
+                    unlockVideoPlayer(true);
+                } else {
+                    startCooldownTimer(req);
+                }
+            } catch (err) {
+                alert("বিজ্ঞাপন লোড হতে সমস্যা হয়েছে, আবার চেষ্টা করুন।");
+                btn.disabled = false;
+            }
+        }
+
+        function startCooldownTimer(req) {
+            isCooldown = true;
+            let sec = parseInt(appState.settings.cooldownSeconds) || 3;
+            const btn = document.getElementById("watchAdBtn");
+            const banner = document.getElementById("unlockStatusBanner");
+            const rem = Math.max(0, req - watchedAdsCount);
+
+            banner.className = "unlock-status-box completed";
+            banner.innerHTML = `<i data-lucide="check-circle" size="16"></i> <span>একটি অ্যাড সম্পন্ন! আর ${rem} টি অ্যাড বাকি আছে।</span>`;
+            lucide.createIcons();
+
+            const timer = setInterval(() => {
+                btn.innerHTML = `<i data-lucide="clock" size="18"></i> অপেক্ষা করুন (${sec}s)...`;
+                lucide.createIcons();
+                sec--;
+                if (sec < 0) {
+                    clearInterval(timer);
+                    isCooldown = false;
+                    btn.disabled = false;
+                    btn.innerHTML = `<i data-lucide="clapperboard" size="20"></i> <span id="watchAdBtnText">অ্যাড দেখুন (${watchedAdsCount}/${req} সম্পন্ন)</span>`;
+                    updateUnlockUI();
+                }
+            }, 1000);
+        }
+
+        function unlockVideoPlayer(showPopup) {
+            document.getElementById("unlockSection").style.display = "none";
+            document.getElementById("unlockedActions").style.display = "flex";
+            const box = document.getElementById("playerContainer");
+            box.innerHTML = `<video src="${activeVideo.videoUrl}" controls autoplay playsinline poster="${activeVideo.thumbnail}"></video>`;
+            if (showPopup) {
+                document.getElementById("congratsModal").style.display = "flex";
+            }
+            lucide.createIcons();
+        }
+
+        function closeCongratsModal() {
+            document.getElementById("congratsModal").style.display = "none";
+        }
+
+        function closeDetailView() {
+            document.getElementById("playerContainer").innerHTML = "";
+            document.getElementById("detailView").style.display = "none";
+            document.getElementById("feedView").style.display = "block";
+            renderVideos();
+        }
+
+        async function likeCurrentVideo() {
+            if (!activeVideo) return;
+            const idx = appState.videos.findIndex(v => v.id === activeVideo.id);
+            activeVideo.likes = (activeVideo.likes || 0) + 1;
+            document.getElementById("detailLikes").innerText = activeVideo.likes;
+            if (idx !== -1) {
+                try { await dbPut(`videos/${idx}/likes`, activeVideo.likes); } catch (e) {}
+            }
+        }
+
+        function shareVideo() {
+            const url = window.location.href;
+            if (tg && tg.openTelegramLink) {
+                tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(activeVideo.title)}`);
+            } else {
+                navigator.clipboard?.writeText(url);
+                alert("লিংক কপি হয়েছে!");
+            }
+        }
+
+        // Chat Logic (Strictly Blocks Links, Files, Images)
+        function containsForbiddenContent(text) {
+            const linkRegex = /(https?:\/\/|www\.|t\.me\/|telegram\.me\/|discord\.gg\/|\b[a-z0-9-]+\.(com|net|org|io|xyz|me|gg|tk|ml|ga|cf|info|biz|co|ly|tv|app|site|online|store|click|link)\b)/i;
+            const fileOrMediaRegex = /(\.(jpg|jpeg|png|gif|webp|bmp|svg|mp4|mkv|avi|mov|pdf|doc|docx|xls|xlsx|zip|rar|7z|apk|exe|mp3|wav)\b|\[img\]|\[file\]|<img|<a\s+href|data:image|data:application)/i;
+            return linkRegex.test(text) || fileOrMediaRegex.test(text);
+        }
+
+        function renderChats() {
+            const container = document.getElementById("chatMessages");
+            const myName = tg?.initDataUnsafe?.user?.first_name || "Guest User";
+            container.innerHTML = appState.chats.map(c => {
+                const isMine = c.sender === myName;
+                return `
+                <div class="msg-bubble ${isMine ? 'mine' : ''}">
+                    <div class="msg-sender">${escapeHtml(c.sender)}</div>
+                    <div style="font-size: 14px; word-break: break-word;">${escapeHtml(c.text)}</div>
+                    <div class="msg-time">${escapeHtml(c.time || '')}</div>
+                </div>`;
+            }).join("");
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById("chatInput");
+            const rawText = input.value.trim();
+            if (!rawText) return;
+
+            if (containsForbiddenContent(rawText)) {
+                alert("❌ চ্যাটে কোনো লিংক, ছবি বা ফাইল পাঠানো যাবে না! শুধুমাত্র সাধারণ লেখা লিখুন।");
+                return;
+            }
+
+            const senderName = tg?.initDataUnsafe?.user?.first_name || "Guest User";
+            const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+            const newMsg = {
+                id: Date.now(),
+                sender: senderName,
+                text: rawText,
+                time: now
+            };
+
+            appState.chats.push(newMsg);
+            input.value = "";
+            renderChats();
+
+            try {
+                await dbPut("chats", appState.chats);
+            } catch (e) {
+                alert("মেসেজ ডাটাবেসে সেভ হতে সমস্যা হয়েছে।");
+            }
+        }
+
+        // Main Navigation
+        function switchMainTab(tab) {
+            document.getElementById("detailView").style.display = "none";
+            document.getElementById("adminPanel").style.display = "none";
+            document.getElementById("playerContainer").innerHTML = "";
+
+            document.getElementById("navVideos").classList.toggle("active", tab === "videos");
+            document.getElementById("navChat").classList.toggle("active", tab === "chat");
+
+            if (tab === "videos") {
+                document.getElementById("feedView").style.display = "block";
+                document.getElementById("chatView").style.display = "none";
+            } else {
+                document.getElementById("feedView").style.display = "none";
+                document.getElementById("chatView").style.display = "flex";
+                renderChats();
+            }
+        }
+
+        // ==========================================
+        // ADMIN PANEL (PASSWORD DEFAULT: 2255)
+        // ==========================================
+        function openAdminAuth() {
+            const currentPass = String(appState.settings.adminPassword || "2255");
+            const inputPass = prompt("অ্যাডমিন পাসওয়ার্ড দিন:");
+            if (inputPass === null) return;
+            if (inputPass.trim() === currentPass) {
+                openAdminPanel();
+            } else {
+                alert("❌ ভুল পাসওয়ার্ড!");
+            }
+        }
+
+        function openAdminPanel() {
+            document.getElementById("feedView").style.display = "none";
+            document.getElementById("detailView").style.display = "none";
+            document.getElementById("chatView").style.display = "none";
+            document.getElementById("bottomNav").style.display = "none";
+            document.getElementById("adminPanel").style.display = "block";
+            refreshAdminDashboard();
+        }
+
+        function exitAdmin() {
+            document.getElementById("adminPanel").style.display = "none";
+            document.getElementById("bottomNav").style.display = "flex";
+            switchMainTab("videos");
+            applySettingsToUI();
+            renderCategories();
+            renderVideos();
+        }
+
+        function switchAdminTab(tabName, btnEl) {
+            document.querySelectorAll(".admin-tab").forEach(b => b.classList.remove("active"));
+            btnEl.classList.add("active");
+            ["addVideo", "manageVideos", "usersList", "adsSettings", "generalSettings", "chatModeration"].forEach(t => {
+                document.getElementById("adminTab_" + t).style.display = (t === tabName) ? "block" : "none";
+            });
+            refreshAdminDashboard();
+        }
+
+        function refreshAdminDashboard() {
+            document.getElementById("statTotalVideos").innerText = appState.videos.length;
+            const usersArr = Object.values(appState.users || {});
+            document.getElementById("statTotalUsers").innerText = usersArr.length;
+            const totalViews = appState.videos.reduce((s, v) => s + (parseInt(v.views) || 0), 0);
+            document.getElementById("statTotalViews").innerText = totalViews.toLocaleString();
+
+            const catSelect = document.getElementById("vidCategory");
+            catSelect.innerHTML = appState.categories.filter(c => c !== "সবগুলো").map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+
+            // Videos list
+            document.getElementById("adminVideoList").innerHTML = appState.videos.map(v => `
+                <div class="admin-list-item">
+                    <div style="overflow:hidden;">
+                        <div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(v.title)}</div>
+                        <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(v.category)} • ${v.adsRequired} Ads • ${v.views || 0} Views</div>
+                    </div>
+                    <div style="display:flex;gap:6px;">
+                        <button class="btn-small" onclick="editVideo(${v.id})">এডিট</button>
+                        <button class="btn-danger" onclick="adminDeleteVideo(${v.id})">ডিলিট</button>
+                    </div>
+                </div>
+            `).join("") || `<p style="color:var(--text-muted);font-size:13px;">কোনো কন্টেন্ট নেই।</p>`;
+
+            // Users list
+            document.getElementById("adminUsersList").innerHTML = usersArr.map(u => `
+                <div class="admin-list-item">
+                    <div>
+                        <div style="font-size:14px;font-weight:600;color:#ff66b2;">${escapeHtml(u.name || 'User')} <span style="font-size:12px;color:var(--text-muted);">(${escapeHtml(u.username || 'N/A')})</span></div>
+                        <div style="font-size:12px;color:var(--text-muted);">ID: ${escapeHtml(u.id)} • Last Active: ${escapeHtml(u.lastSeen || '')}</div>
+                    </div>
+                </div>
+            `).join("") || `<p style="color:var(--text-muted);font-size:13px;">এখনও কোনো ইউজার লগ হয়নি।</p>`;
+
+            // Ads & General inputs
+            document.getElementById("setAdsgramId").value = appState.settings.adsgramBlockId || "";
+            document.getElementById("setEntryAdEnabled").value = String(appState.settings.entryAdEnabled);
+            document.getElementById("setCooldownSec").value = appState.settings.cooldownSeconds || 3;
+            document.getElementById("setDirectLink").value = appState.settings.directLink || "";
+
+            document.getElementById("setAppName").value = appState.settings.appName || "";
+            document.getElementById("setNoticeText").value = appState.settings.noticeText || "";
+            document.getElementById("setAdminPass").value = appState.settings.adminPassword || "2255";
+
+            // Categories list
+            document.getElementById("adminCatList").innerHTML = appState.categories.filter(c => c !== "সবগুলো").map(c => `
+                <div class="admin-list-item">
+                    <span>${escapeHtml(c)}</span>
+                    <button class="btn-danger" onclick="adminDeleteCategory('${escapeHtml(c)}')">মুছুন</button>
+                </div>
+            `).join("");
+
+            // Chat moderation
+            document.getElementById("adminChatList").innerHTML = appState.chats.map((c, idx) => `
+                <div class="admin-list-item">
+                    <div style="word-break:break-word;">
+                        <strong style="color:var(--accent-pink);font-size:13px;">${escapeHtml(c.sender)}:</strong>
+                        <span style="font-size:13px;">${escapeHtml(c.text)}</span>
+                    </div>
+                    <button class="btn-danger" onclick="adminDeleteChat(${idx})">মুছুন</button>
+                </div>
+            `).join("") || `<p style="color:var(--text-muted);font-size:13px;">কোনো চ্যাট নেই।</p>`;
+        }
+
+        function resetContentForm() {
+            document.getElementById("editVideoId").value = "";
+            document.getElementById("contentFormTitle").innerText = "নতুন কন্টেন্ট আপলোড / যোগ করুন";
+            document.getElementById("vidTitle").value = "";
+            document.getElementById("vidThumb").value = "";
+            document.getElementById("vidUrl").value = "";
+            document.getElementById("vidDownload").value = "";
+            document.getElementById("vidAdsCount").value = "3";
+            document.getElementById("vidDuration").value = "10:00";
+            document.getElementById("vidTags").value = "";
+        }
+
+        function editVideo(id) {
+            const v = appState.videos.find(item => item.id === id);
+            if (!v) return;
+            document.getElementById("editVideoId").value = v.id;
+            document.getElementById("contentFormTitle").innerText = "কন্টেন্ট এডিট করুন";
+            document.getElementById("vidTitle").value = v.title || "";
+            document.getElementById("vidThumb").value = v.thumbnail || "";
+            document.getElementById("vidUrl").value = v.videoUrl || "";
+            document.getElementById("vidDownload").value = v.downloadUrl || "";
+            document.getElementById("vidAdsCount").value = v.adsRequired || 3;
+            document.getElementById("vidDuration").value = v.duration || "10:00";
+            document.getElementById("vidCategory").value = v.category || "Trending";
+            document.getElementById("vidTags").value = Array.isArray(v.tags) ? v.tags.join(", ") : "";
+            switchAdminTab("addVideo", document.querySelector(".admin-tab"));
+        }
+
+        async function adminSaveVideo() {
+            const editId = document.getElementById("editVideoId").value;
+            const title = document.getElementById("vidTitle").value.trim();
+            const thumb = document.getElementById("vidThumb").value.trim() || "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=800&q=80";
+            const url = document.getElementById("vidUrl").value.trim();
+            const download = document.getElementById("vidDownload").value.trim() || url;
+            const adsRequired = parseInt(document.getElementById("vidAdsCount").value) || 3;
+            const duration = document.getElementById("vidDuration").value.trim() || "10:00";
+            const category = document.getElementById("vidCategory").value || "Trending";
+            const tags = document.getElementById("vidTags").value.split(",").map(t => t.trim()).filter(Boolean);
+
+            if (!title || !url) {
+                alert("টাইটেল এবং ভিডিও লিংক অবশ্যই দিতে হবে!");
+                return;
+            }
+
+            if (editId) {
+                const idx = appState.videos.findIndex(v => String(v.id) === String(editId));
+                if (idx !== -1) {
+                    appState.videos[idx] = {
+                        ...appState.videos[idx],
+                        title, thumbnail: thumb, videoUrl: url, downloadUrl: download,
+                        adsRequired, duration, category, tags: tags.length ? tags : ["#Video"]
+                    };
+                }
+            } else {
+                appState.videos.unshift({
+                    id: Date.now(),
+                    title, thumbnail: thumb, videoUrl: url, downloadUrl: download,
+                    adsRequired, duration, views: 0, likes: 0, category,
+                    tags: tags.length ? tags : ["#Video"]
+                });
+            }
+
+            try {
+                await dbPut("videos", appState.videos);
+                alert("✅ কন্টেন্ট Firebase ডাটাবেসে সেভ হয়েছে!");
+                resetContentForm();
+                refreshAdminDashboard();
+            } catch (e) {
+                alert("❌ সেভ করতে সমস্যা হয়েছে।");
+            }
+        }
+
+        async function adminDeleteVideo(id) {
+            if (!confirm("এই কন্টেন্টটি ডিলিট করতে চান?")) return;
+            appState.videos = appState.videos.filter(v => v.id !== id);
+            try {
+                await dbPut("videos", appState.videos);
+                refreshAdminDashboard();
+            } catch (e) {
+                alert("ডিলিট করতে সমস্যা হয়েছে।");
+            }
+        }
+
+        async function saveAdsSettings() {
+            appState.settings.adsgramBlockId = document.getElementById("setAdsgramId").value.trim();
+            appState.settings.entryAdEnabled = document.getElementById("setEntryAdEnabled").value === "true";
+            appState.settings.cooldownSeconds = parseInt(document.getElementById("setCooldownSec").value) || 3;
+            appState.settings.directLink = document.getElementById("setDirectLink").value.trim();
+
+            try {
+                await dbPut("settings", appState.settings);
+                alert("✅ Adsgram ও অ্যাড সেটিংস সেভ হয়েছে!");
+            } catch (e) {
+                alert("❌ সেভ করতে সমস্যা হয়েছে।");
+            }
+        }
+
+        async function saveGeneralSettings() {
+            appState.settings.appName = document.getElementById("setAppName").value.trim() || "Media Hub";
+            appState.settings.noticeText = document.getElementById("setNoticeText").value.trim();
+            appState.settings.adminPassword = document.getElementById("setAdminPass").value.trim() || "2255";
+
+            applySettingsToUI();
+            try {
+                await dbPut("settings", appState.settings);
+                alert("✅ অ্যাপের নাম, নোটিশ ও পাসওয়ার্ড আপডেট হয়েছে!");
+            } catch (e) {
+                alert("❌ আপডেট করতে সমস্যা হয়েছে।");
+            }
+        }
+
+        async function adminAddCategory() {
+            const val = document.getElementById("newCatInput").value.trim();
+            if (!val) return;
+            if (!appState.categories.includes(val)) {
+                appState.categories.push(val);
+                document.getElementById("newCatInput").value = "";
+                try {
+                    await dbPut("categories", appState.categories);
+                    refreshAdminDashboard();
+                } catch (e) {}
+            }
+        }
+
+        async function adminDeleteCategory(cat) {
+            appState.categories = appState.categories.filter(c => c !== cat);
+            try {
+                await dbPut("categories", appState.categories);
+                refreshAdminDashboard();
+            } catch (e) {}
+        }
+
+        async function adminDeleteChat(idx) {
+            appState.chats.splice(idx, 1);
+            try {
+                await dbPut("chats", appState.chats);
+                refreshAdminDashboard();
+            } catch (e) {}
+        }
+
+        async function clearAllChats() {
+            if (!confirm("সব চ্যাট মেসেজ মুছে ফেলবেন?")) return;
+            appState.chats = [];
+            try {
+                await dbPut("chats", appState.chats);
+                refreshAdminDashboard();
+            } catch (e) {}
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+  </html>
